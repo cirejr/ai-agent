@@ -1,5 +1,5 @@
 import { ObjectSchema } from './core'
-import { ArraySchema } from './core/collection'
+import { ArraySchema, IntersectionSchema } from './core/collection'
 import { UnionSchema } from './core/composition'
 import {
   StringSchema,
@@ -10,7 +10,7 @@ import {
   LiteralSchema,
 } from './core/primitives'
 import type { Schema } from './core/schema'
-import type { SchemaTuple, Enum } from './core/types'
+import type { SchemaTuple, Enum, TypeOf } from './core/types'
 
 export class YusraValidator {
   string() {
@@ -49,6 +49,10 @@ export class YusraValidator {
 
   array<TItemSchema extends Schema<any>>(items: TItemSchema) {
     return new ArraySchema(items)
+  }
+
+  intersection<const T extends readonly Schema<any>[]>(items: T) {
+    return new IntersectionSchema(items)
   }
 }
 

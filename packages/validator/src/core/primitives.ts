@@ -4,7 +4,7 @@ import { Schema } from './schema'
 import type { Enum, TObjectOuput, TypeOf } from './types'
 
 export class StringSchema extends Schema<string> {
-  type = 'string' as const
+  #type = 'string' as const
   parse(v: unknown): string {
     if (typeof v !== 'string') {
       throw new Error('Expected a string')
@@ -40,15 +40,17 @@ export class NullSchema extends Schema<null> {
 }
 
 export class LiteralSchema<TData> extends Schema<TData> {
-  constructor(public input: TData) {
+  private input: TData
+  constructor(input: TData) {
     super()
+    this.input = input
   }
 
   parse(v: unknown): TData {
     if (this.input !== v)
       throw new Error(`typeof ${v} is not assignable to ${this.input}`)
 
-    return v as TData
+    return structuredClone(v) as TData
   }
 }
 

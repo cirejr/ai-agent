@@ -135,7 +135,7 @@ function reorder(
 }
 
 const ir = typescriptToIR(
-  /* ["/home/cirejr/work/personel/ai-agent/packages/llm/src/schema/messages.ts"] */ files,
+  /* ["/home/cirejr/work/personal/ai-agent/packages/llm/src/schema/messages.ts"] */ files,
   {}
 )
 const orderedIR = orderDeclarations(ir)

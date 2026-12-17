@@ -21,3 +21,15 @@ export function actualTypeOf(v: unknown) {
 
   return type
 }
+
+export function isPrimitiveType(v: unknown) {
+  const type = actualTypeOf(v)
+  if (
+    type == 'function' ||
+    type == 'symbol' ||
+    type == 'object' ||
+    type == 'array'
+  ) {
+    return false
+  } else return true
+}
