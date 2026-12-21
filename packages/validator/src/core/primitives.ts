@@ -1,56 +1,143 @@
 export * from './primitives'
 import { actualTypeOf, isOneOf, isRecord } from './guards'
-import { Schema } from './schema'
-import type { Enum, TObjectOuput, TypeOf } from './types'
+import { Schema, type ExecuteContext, type ValidationResult } from './schema'
+import type { Enum, InvalidTypeIssue, TObjectOuput, TypeOf } from './types'
 
 export class StringSchema extends Schema<string> {
   #type = 'string' as const
-  parse(v: unknown): string {
+
+  protected execute(v: unknown, ctx: ExecuteContext): ValidationResult<string> {
     if (typeof v !== 'string') {
-      throw new Error('Expected a string')
+      return {
+        ok: false,
+        error: [
+          {
+            code: 'invalid_type',
+            path: ctx.path,
+            expected: this.#type,
+            received: typeof v,
+            message: `Invalid type: expected: ${this.#type}, received: ${typeof v}`,
+          },
+        ],
+      }
     }
-    return v
+
+    return {
+      ok: true,
+      data: v,
+    }
   }
 }
 
 export class NumberSchema extends Schema<number> {
-  type = 'number' as const
-  parse(v: unknown): number {
+  #type = 'number' as const
+
+  protected execute(v: unknown, ctx: ExecuteContext): ValidationResult<number> {
     if (typeof v !== 'number') {
-      throw new Error('Expected a number')
+      return {
+        ok: false,
+        error: [
+          {
+            code: 'invalid_type',
+            path: ctx.path,
+            expected: this.#type,
+            received: typeof v,
+            message: `Invalid type: expected: ${this.#type}, received: ${typeof v}`,
+          },
+        ],
+      }
     }
-    return v
+
+    return {
+      ok: true,
+      data: v,
+    }
   }
 }
 
 export class BooleanSchema extends Schema<boolean> {
-  type = 'boolean' as const
-  parse(v: unknown): boolean {
-    if (typeof v !== 'boolean') throw new Error('Expected a boolean')
-    return v
+  #type = 'boolean' as const
+
+  protected execute(
+    v: unknown,
+    ctx: ExecuteContext
+  ): ValidationResult<boolean> {
+    if (typeof v !== 'boolean') {
+      return {
+        ok: false,
+        error: [
+          {
+            code: 'invalid_type',
+            path: ctx.path,
+            expected: this.#type,
+            received: typeof v,
+            message: `Invalid type: expected: ${this.#type}, received: ${typeof v}`,
+          },
+        ],
+      }
+    }
+
+    return {
+      ok: true,
+      data: v,
+    }
   }
 }
 
 export class NullSchema extends Schema<null> {
-  type = 'null' as const
-  parse(v: unknown): null {
-    if (actualTypeOf(v) !== 'null') throw new Error('Expected null')
-    return v as null
+  #type = 'null' as const
+
+  protected execute(v: unknown, ctx: ExecuteContext): ValidationResult<null> {
+    if (v !== null) {
+      return {
+        ok: false,
+        error: [
+          {
+            code: 'invalid_type',
+            path: ctx.path,
+            expected: this.#type,
+            received: actualTypeOf(v),
+            message: `Invalid type: expected: ${this.#type}, received: ${actualTypeOf(v)}`,
+          },
+        ],
+      }
+    }
+
+    return {
+      ok: true,
+      data: v,
+    }
   }
 }
 
 export class LiteralSchema<TData> extends Schema<TData> {
   private input: TData
+
   constructor(input: TData) {
     super()
     this.input = input
   }
 
-  parse(v: unknown): TData {
-    if (this.input !== v)
-      throw new Error(`typeof ${v} is not assignable to ${this.input}`)
+  protected execute(v: unknown, ctx: ExecuteContext): ValidationResult<TData> {
+    if (this.input !== v) {
+      return {
+        ok: false,
+        error: [
+          {
+            code: 'invalid_value',
+            path: ctx.path,
+            expected: this.input,
+            received: v,
+            message: `Invalid value: expected: ${this.input}, received: ${v}`,
+          },
+        ],
+      }
+    }
 
-    return structuredClone(v) as TData
+    return {
+      ok: true,
+      data: this.input,
+    }
   }
 }
 
@@ -59,8 +146,28 @@ export class EnumSchema<TData extends Enum> extends Schema<TData[number]> {
     super()
   }
 
-  parse(v: unknown): TData[number] {
-    if (!isOneOf(v, this.enums)) throw new Error()
-    return v as TData[number]
+  protected execute(
+    v: unknown,
+    ctx: ExecuteContext
+  ): ValidationResult<TData[number]> {
+    if (!isOneOf(v, this.enums)) {
+      return {
+        ok: false,
+        error: [
+          {
+            code: 'invalid_value',
+            path: ctx.path,
+            expected: this.enums,
+            received: v,
+            message: `Invalid value: expected: ${this.enums}, received: ${v}`,
+          },
+        ],
+      }
+    }
+
+    return {
+      ok: true,
+      data: v as TData[number],
+    }
   }
 }
