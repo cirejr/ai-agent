@@ -1,7 +1,7 @@
 export * from './primitives'
-import { actualTypeOf, isOneOf, isRecord } from './guards'
+import { actualTypeOf, isOneOf } from './guards'
 import { Schema, type ExecuteContext, type ValidationResult } from './schema'
-import type { Enum, InvalidTypeIssue, TObjectOuput, TypeOf } from './types'
+import type { Enum, IssueCodes, ValidationIssue } from './types'
 
 export class StringSchema extends Schema<string> {
   #type = 'string' as const
@@ -11,13 +11,12 @@ export class StringSchema extends Schema<string> {
       return {
         ok: false,
         error: [
-          {
+          createIssue({
             code: 'invalid_type',
             path: ctx.path,
             expected: this.#type,
             received: typeof v,
-            message: `Invalid type: expected: ${this.#type}, received: ${typeof v}`,
-          },
+          }),
         ],
       }
     }
@@ -37,13 +36,12 @@ export class NumberSchema extends Schema<number> {
       return {
         ok: false,
         error: [
-          {
+          createIssue({
             code: 'invalid_type',
             path: ctx.path,
             expected: this.#type,
             received: typeof v,
-            message: `Invalid type: expected: ${this.#type}, received: ${typeof v}`,
-          },
+          }),
         ],
       }
     }
@@ -66,13 +64,12 @@ export class BooleanSchema extends Schema<boolean> {
       return {
         ok: false,
         error: [
-          {
+          createIssue({
             code: 'invalid_type',
             path: ctx.path,
             expected: this.#type,
             received: typeof v,
-            message: `Invalid type: expected: ${this.#type}, received: ${typeof v}`,
-          },
+          }),
         ],
       }
     }
@@ -92,13 +89,12 @@ export class NullSchema extends Schema<null> {
       return {
         ok: false,
         error: [
-          {
+          createIssue({
             code: 'invalid_type',
             path: ctx.path,
             expected: this.#type,
             received: actualTypeOf(v),
-            message: `Invalid type: expected: ${this.#type}, received: ${actualTypeOf(v)}`,
-          },
+          }),
         ],
       }
     }
@@ -123,13 +119,12 @@ export class LiteralSchema<TData> extends Schema<TData> {
       return {
         ok: false,
         error: [
-          {
+          createIssue({
             code: 'invalid_value',
             path: ctx.path,
             expected: this.input,
             received: v,
-            message: `Invalid value: expected: ${this.input}, received: ${v}`,
-          },
+          }),
         ],
       }
     }
@@ -138,6 +133,44 @@ export class LiteralSchema<TData> extends Schema<TData> {
       ok: true,
       data: this.input,
     }
+  }
+}
+
+export type IssueInput = {
+  [K in IssueCodes]: Omit<Extract<ValidationIssue, { code: K }>, 'message'>
+}[IssueCodes]
+
+export function createIssue<T extends IssueInput>(
+  issue: T
+): Extract<ValidationIssue, { code: T['code'] }> {
+  return {
+    ...issue,
+    message: formatIssueMessage(issue as unknown as ValidationIssue),
+  } as unknown as Extract<ValidationIssue, { code: T['code'] }>
+}
+
+export function formatIssueMessage(issue: ValidationIssue): string {
+  switch (issue.code) {
+    case 'invalid_type':
+      return `Invalid type: expected ${issue.expected}, received ${issue.received}`
+
+    case 'invalid_value':
+      return `Invalid value: expected ${issue.expected}, received ${issue.received}`
+
+    case 'invalid_format':
+      return `Invalid format: expected ${issue.format}`
+
+    case 'invalid_union':
+      return 'Invalid input: no union option matched'
+
+    case 'invalid_intersection':
+      return 'Invalid input: intersection validation failed'
+
+    case 'too_small':
+      return `Value must be greater than${issue.inclusive ? ' or equal to' : ''} ${issue.minimum}`
+
+    case 'too_big':
+      return `Value must be less than${issue.inclusive ? ' or equal to' : ''} ${issue.maximum}`
   }
 }
 
@@ -154,13 +187,12 @@ export class EnumSchema<TData extends Enum> extends Schema<TData[number]> {
       return {
         ok: false,
         error: [
-          {
+          createIssue({
             code: 'invalid_value',
             path: ctx.path,
             expected: this.enums,
             received: v,
-            message: `Invalid value: expected: ${this.enums}, received: ${v}`,
-          },
+          }),
         ],
       }
     }

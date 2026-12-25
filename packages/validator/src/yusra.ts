@@ -1,4 +1,4 @@
-import { ObjectSchema } from './core'
+import { AnySchema, ObjectSchema, UnknownSchema } from './core'
 import { ArraySchema, IntersectionSchema } from './core/collection'
 import { UnionSchema } from './core/composition'
 import {
@@ -53,6 +53,14 @@ export class YusraValidator {
 
   intersection<const T extends readonly Schema<any>[]>(items: T) {
     return new IntersectionSchema(items)
+  }
+
+  unknown() {
+    return new UnknownSchema()
+  }
+
+  any() {
+    return new AnySchema()
   }
 }
 

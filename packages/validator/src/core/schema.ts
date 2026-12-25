@@ -1,4 +1,4 @@
-import type { TypeOf, ValidationIssue } from './types'
+import { ValidationError, type ValidationIssue } from './types'
 
 export abstract class Schema<TOutput> {
   protected abstract execute(
@@ -6,8 +6,30 @@ export abstract class Schema<TOutput> {
     ctx: ExecuteContext
   ): ValidationResult<TOutput>
 
+  validate(v: unknown): boolean {
+    const result = this.execute(v, { path: [], abortEarly: true })
+    if (!result.ok) return false
+
+    return true
+  }
+
   parse(v: unknown): TOutput {
-    //TO implement
+    const result = this.execute(v, { path: [], abortEarly: false })
+    if (!result.ok) throw new ValidationError(result.error)
+
+    return result.data
+  }
+
+  safeParse(v: unknown): ValidationResult<TOutput> {
+    return this.execute(v, { path: [], abortEarly: false })
+  }
+
+  protected executeChild<T>(
+    schema: Schema<T>,
+    v: unknown,
+    ctx: ExecuteContext
+  ): ValidationResult<T> {
+    return schema.execute(v, ctx)
   }
 
   optional() {
@@ -20,9 +42,43 @@ export class OptionalSchema<TOutput> extends Schema<TOutput | undefined> {
     super()
   }
 
-  execute(v: unknown): TOutput | undefined {
-    if (v === undefined) return undefined
-    return this.inner.parse(v)
+  protected execute(
+    v: unknown,
+    ctx: ExecuteContext
+  ): ValidationResult<TOutput | undefined> {
+    if (v === undefined) return { ok: true, data: undefined }
+    return this.executeChild(this.inner, v, ctx)
+  }
+}
+
+export class UnknownSchema extends Schema<unknown> {
+  constructor() {
+    super()
+  }
+
+  protected override execute(
+    v: unknown,
+    ctx: ExecuteContext
+  ): ValidationResult<unknown> {
+    return {
+      ok: true,
+      data: v,
+    }
+  }
+}
+export class AnySchema extends Schema<any> {
+  constructor() {
+    super()
+  }
+
+  protected override execute(
+    v: any,
+    ctx: ExecuteContext
+  ): ValidationResult<any> {
+    return {
+      ok: true,
+      data: v as any,
+    }
   }
 }
 
