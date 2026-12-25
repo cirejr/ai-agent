@@ -1,4 +1,9 @@
-import { AnySchema, ObjectSchema, UnknownSchema } from './core'
+import {
+  AnySchema,
+  InstanceOfSchema,
+  ObjectSchema,
+  UnknownSchema,
+} from './core'
 import { ArraySchema, IntersectionSchema } from './core/collection'
 import { UnionSchema } from './core/composition'
 import {
@@ -61,6 +66,10 @@ export class YusraValidator {
 
   any() {
     return new AnySchema()
+  }
+
+  instanceOf<T>(Class: new (...args: any[]) => T) {
+    return new InstanceOfSchema(Class)
   }
 }
 

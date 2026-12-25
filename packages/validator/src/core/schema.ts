@@ -1,4 +1,6 @@
 import { ValidationError, type ValidationIssue } from './types'
+import { createIssue } from './primitives'
+import { actualTypeOf } from './guards'
 
 export abstract class Schema<TOutput> {
   protected abstract execute(
@@ -66,6 +68,7 @@ export class UnknownSchema extends Schema<unknown> {
     }
   }
 }
+
 export class AnySchema extends Schema<any> {
   constructor() {
     super()
@@ -78,6 +81,36 @@ export class AnySchema extends Schema<any> {
     return {
       ok: true,
       data: v as any,
+    }
+  }
+}
+
+export class InstanceOfSchema<T> extends Schema<T> {
+  constructor(public _class: new (...args: any[]) => T) {
+    super()
+  }
+
+  protected override execute(
+    v: unknown,
+    ctx: ExecuteContext
+  ): ValidationResult<T> {
+    if (v instanceof this._class) {
+      return {
+        ok: true,
+        data: v as T,
+      }
+    }
+
+    return {
+      ok: false,
+      error: [
+        createIssue({
+          code: 'invalid_type',
+          path: ctx.path,
+          expected: actualTypeOf(this._class),
+          received: actualTypeOf(v),
+        }),
+      ],
     }
   }
 }
