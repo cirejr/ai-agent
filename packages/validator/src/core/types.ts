@@ -72,7 +72,7 @@ export type InvalidTypeExpected =
 
 export interface IssueBase {
   readonly code: IssueCodes
-  readonly path: (string | number)[]
+  readonly path: PropertyKey[]
   readonly message: string
 }
 
@@ -152,9 +152,3 @@ export class ValidationError extends Error {
     this.name = 'ValidationError'
   }
 }
-
-const empty = new ValidationError([]).message
-const mess = new ValidationError([], 'something went wrong').message
-
-console.log('empty', empty)
-console.log('not empty', mess)

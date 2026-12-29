@@ -1,4 +1,4 @@
-export function isRecord(v: unknown): v is Record<string, unknown> {
+export function isRecord(v: unknown): v is Record<PropertyKey, unknown> {
   if (v == null || typeof v !== 'object') {
     return false
   }

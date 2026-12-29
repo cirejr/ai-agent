@@ -2,6 +2,7 @@ import {
   AnySchema,
   InstanceOfSchema,
   ObjectSchema,
+  RecordSchema,
   UnknownSchema,
 } from './core'
 import { ArraySchema, IntersectionSchema } from './core/collection'
@@ -70,6 +71,12 @@ export class YusraValidator {
 
   instanceOf<T>(Class: new (...args: any[]) => T) {
     return new InstanceOfSchema(Class)
+  }
+
+  record<K extends Schema<PropertyKey>, T extends Schema<any>>(
+    ...items: [K, T]
+  ) {
+    return new RecordSchema(items)
   }
 }
 
